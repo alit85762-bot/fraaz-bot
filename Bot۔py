@@ -1,4 +1,14 @@
-import requests, time, os
+from flask import Flask
+import threading
+app = Flask(__name__)
+@app.route('/')
+def home():
+    return "Bot is Running"
+def run_web():
+    import os
+    app.run(host='0.0.0.0', port=int(os.environ.get("PORT", 10000)))
+threading.Thread(target=run_web, daemon=True).start()
+import requests, time, os 
 
 BOT_TOKEN = os.getenv("9240107902:AAHywmwrx7E8UUbo0RMxGzPE3PoF04O3S1k")
 CHAT_ID = os.getenv("5461196329")
