@@ -1,110 +1,46 @@
 import requests, time, os
-from datetime import datetime, timezone, timedelta
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "9240107902:AAHywmwrx7E8UUbo0RMxGzPE3PoF04O3S1k")
-CHAT_ID = "5461196329"
+BOT_TOKEN = os.getenv("9240107902:AAHywmwrx7E8UUbo0RMxGzPE3PoF04O3S1k")
+CHAT_ID = os.getenv("5461196329")
 
-COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "ZECUSDT", "HYPEUSDT", "BLESSUSDT", "NOTUSDT", "LISTAUSDT", "RIVERUSDT", "AVAUSDT", "SUIUSDT", "FIGHTUSDT", "STARUSDT", "PYUSDUSDT", "TAKEUSDT", "TOWNSUSDT", "SOXUSDT", "DOGEUSDT", "PEPEUSDT", "SHIBUSDT", "BONKUSDT", "WIFUSDT", "FLOKIUSDT", "TRUMPUSDT", "ADAUSDT", "LINKUSDT", "DOTUSDT", "AVAXUSDT", "NEARUSDT", "APTUSDT", "ARBUSDT", "OPUSDT", "TAOUSDT", "ENAUSDT"]
+COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 
-def send_telegram(text):
+def send(msg):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    try:
-        requests.post(url, data={"chat_id": CHAT_ID, "text": text}, timeout=10)
-    except:
-        pass
+    requests.post(url, data={"chat_id": CHAT_ID, "text": msg})
 
-def get_data(symbol, interval):
+def get_closes(symbol, interval, limit=100):
     url = "https://api.binance.com/api/v3/klines"
-    params = {"symbol": symbol, "interval": interval, "limit": 100}
-    data = requests.get(url, params=params, timeout=10).json()
-    closes = [float(c[4]) for c in data]
-    highs = [float(c[2]) for c in data]
-    lows = [float(c[3]) for c in data]
-    volumes = [float(c[5]) for c in data]
-    return closes, highs, lows, volumes
+    data = requests.get(url, params={"symbol": symbol, "interval": interval, "limit": limit}).json()
+    return [float(c[4]) for c in data]
 
-def ema(prices, period):
+def ema(data, period):
     k = 2 / (period + 1)
-    e = prices[0]
-    for p in prices[1:]:
+    e = data[0]
+    for p in data[1:]:
         e = p * k + e * (1 - k)
     return e
 
-def rsi(prices, period=14):
-    gains, losses = [], []
-    for i in range(1, len(prices)):
-        diff = prices[i] - prices[i-1]
-        gains.append(max(diff, 0))
-        losses.append(max(-diff, 0))
-    avg_gain = sum(gains[-period:]) / period
-    avg_loss = sum(losses[-period:]) / period
-    if avg_loss == 0:
-        return 100
-    rs = avg_gain / avg_loss
-    return 100 - (100 / (1 + rs))
+send("✅ Fraaz Pro Bot ON Hai\nMode: 15m + 1H Confirm\nCoins: BTC, ETH, SOL, BNB, XRP\nLONG + SHORT Dono ON")
 
-def atr(highs, lows, closes, period=14):
-    trs = []
-    for i in range(1, len(closes)):
-        tr = max(highs[i]-lows[i], abs(highs[i]-closes[i-1]), abs(lows[i]-closes[i-1]))
-        trs.append(tr)
-    return sum(trs[-period:]) / period
-
-def get_trend(symbol, interval):
-    closes, _, _, _ = get_data(symbol, interval)
-    e9 = ema(closes, 9)
-    e21 = ema(closes, 21)
-    e50 = ema(closes, 50)
-    if closes[-1] > e50 and e9 > e21:
-        return "BUY"
-    if closes[-1] < e50 and e9 < e21:
-        return "SELL"
-    return "NEUTRAL"
-
-def oman_time():
-    now = datetime.now(timezone.utc) + timedelta(hours=4)
-    return now.strftime("%I:%M %p")
-
-send_telegram("✅ Fraaz Pro Bot ON Hai\nMode: MULTI-TIMEFRAME PRO\n15m + 1H + 4H + 1D Confirm\nOman Time")
-
-last_signal_time = {}
+last = {}
 while True:
-    try:
-        for coin in COINS:
-            try:
-                if coin in last_signal_time and time.time() - last_signal_time[coin] < 6 * 3600:
-                    continue
-                t15 = get_trend(coin, "15m")
-                t1h = get_trend(coin, "1h")
-                t4h = get_trend(coin, "4h")
-                t1d = get_trend(coin, "1d")
-                closes, highs, lows, volumes = get_data(coin, "1h")
-                price = closes[-1]
-                r = rsi(closes)
-                a = atr(highs, lows, closes)
-                avg_vol = sum(volumes[-20:]) / 20
-                curr_vol = volumes[-1]
-                sig = None
-                if t15=="BUY" and t1h=="BUY" and t4h=="BUY" and t1d=="BUY" and 55 < r < 70 and curr_vol > avg_vol * 2:
-                    sig = "BUY"
-                elif t15=="SELL" and t1h=="SELL" and t4h=="SELL" and t1d=="SELL" and 30 < r < 45 and curr_vol > avg_vol * 2:
-                    sig = "SELL"
-                if sig:
-                    last_signal_time[coin] = time.time()
-                    t = oman_time()
-                    if sig == "BUY":
-                        sl = price - (a * 1.5)
-                        tp1 = price + (a * 3)
-                        tp2 = price + (a * 4.5)
-                        send_telegram(f"🟢 BUY - 4TF CONFIRMED ✅\nCoin: {coin}\nTime: {t} Oman Time\nEntry: {round(price,4)}\n15m: BUY | 1H: BUY | 4H: BUY | 1D: BUY\nRSI: {round(r,1)} | Vol: 2x Spike\nStop Loss: {round(sl,4)}\nTake Profit 1: {round(tp1,4)}\nTake Profit 2: {round(tp2,4)}\nRisk : Reward = 1 : 2")
-                    else:
-                        sl = price + (a * 1.5)
-                        tp1 = price - (a * 3)
-                        tp2 = price - (a * 4.5)
-                        send_telegram(f"🔴 SELL - 4TF CONFIRMED ✅\nCoin: {coin}\nTime: {t} Oman Time\nEntry: {round(price,4)}\n15m: SELL | 1H: SELL | 4H: SELL | 1D: SELL\nRSI: {round(r,1)} | Vol: 2x Spike\nStop Loss: {round(sl,4)}\nTake Profit 1: {round(tp1,4)}\nTake Profit 2: {round(tp2,4)}\nRisk : Reward = 1 : 2")
-            except:
-                pass
-        time.sleep(300)
-    except Exception as e:
-        print("Error:", e)
-        time.sleep(10)
+    for coin in COINS:
+        try:
+            c15 = get_closes(coin, "15m")
+            c1h = get_closes(coin, "1h")
+            f_now = ema(c15, 9); s_now = ema(c15, 21)
+            f_prev = ema(c15[:-1], 9); s_prev = ema(c15[:-1], 21)
+            h_fast = ema(c1h, 9); h_slow = ema(c1h, 21)
+            price = c15[-1]
+            sig = None
+            if f_prev < s_prev and f_now > s_now and h_fast > h_slow:
+                sig = "LONG 🟢"
+            elif f_prev > s_prev and f_now < s_now and h_fast < h_slow:
+                sig = "SHORT 🔴"
+            if sig and last.get(coin) != sig:
+                send(f"🚨 FRAAZ SIGNAL 🚨\n\nCoin: {coin}\nSignal: {sig}\nPrice: {price}\nConfirm: 15m + 1H\nStrategy: EMA 9/21")
+                last[coin] = sig
+        except Exception as e:
+            print("Error:", e)
+    time.sleep(60)
