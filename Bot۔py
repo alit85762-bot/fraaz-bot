@@ -10,7 +10,7 @@ def run_web():
 threading.Thread(target=run_web, daemon=True).start()
 import requests, time, os 
 
-BOT_TOKEN = "9240107902:AAHyw۔۔۔"mwrx7E8UUbo0RMxGzPE3PoF04O3S1k")
+BOT_TOKEN = "9240107902:AAHywmwrx7E8UUbo0RMxGzPE3PoF04O3S1k")
 CHAT_ID = "5461196329"
 
 COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
