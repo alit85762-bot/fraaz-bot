@@ -20,7 +20,7 @@ def send(msg):
     requests.post(url, data={"chat_id": CHAT_ID, "text": msg})
 
 def get_closes(symbol, interval, limit=100):
-    url = "https://api.binance.com/api/v3/klines"
+    url = "https://data-api۔binance۔vision/api/v3/klines"
     data = requests.get(url, params={"symbol": symbol, "interval": interval, "limit": limit}).json()
     return [float(c[4]) for c in data]
 
