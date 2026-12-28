@@ -50,6 +50,9 @@ while True:
                 sig = "SHORT 🔴"
             if sig and last.get(coin) != sig:
                 send(f"🚨 FRAAZ SIGNAL 🚨\n\nCoin: {coin}\nSignal: {sig}\nPrice: {price}\nConfirm: 15m + 1H\nStrategy: EMA 9/21")
+                sl = price*0.985 if f_now>s_now else price*1.015
+                tp = price*1.03 if f_now>s_now else price*0.97
+                send(f"SL: {sl} TP: {tp}")
                 last[coin] = sig
         except Exception as e:
             print("Error:", e)
