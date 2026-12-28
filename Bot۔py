@@ -53,4 +53,5 @@ while True:
                 last[coin] = sig
         except Exception as e:
             print("Error:", e)
+            send(str(e))
     time.sleep(60)
