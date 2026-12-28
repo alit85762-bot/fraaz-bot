@@ -21,7 +21,7 @@ def send(msg):
 
 def get_closes(symbol, interval, limit=100):
     url = "https://data-api۔binance۔vision/api/v3/klines"
-    data = requests.get(url, params={"symbol": symbol, "interval": interval, "limit": limit}).json()
+    data = requests.get(url, params={"symbol": symbol, "interval": interval, "limit": limit},timeout=10).json()
     return [float(c[4]) for c in data]
 
 def ema(data, period):
