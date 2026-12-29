@@ -37,16 +37,16 @@ last = {}
 while True:
     for coin in COINS:
         try:
-            c15 = get_closes(coin, "15m")
-            c1h = get_closes(coin, "1h")
+            c15 = get_closes(coin, "15m")[:-1]
+            c1h = get_closes(coin, "1h")[:-1]
             f_now = ema(c15, 9); s_now = ema(c15, 21)
             f_prev = ema(c15[:-1], 9); s_prev = ema(c15[:-1], 21)
             h_fast = ema(c1h, 9); h_slow = ema(c1h, 21)
             price = c15[-1]
             sig = None
-            if f_now > s_now:
+            if f_now > s_now and h_fast > h_slow:
                 sig = "LONG 🟢"
-            elif f_now < s_now:
+            elif f_now < s_now and h_fast < h_slow:
                 sig = "SHORT 🔴"
             if sig and last.get(coin) != sig:
                 send(f"🚨 FRAAZ SIGNAL 🚨\n\nCoin: {coin}\nSignal: {sig}\nPrice: {price}\nConfirm: 15m + 1H\nStrategy: EMA 9/21")
